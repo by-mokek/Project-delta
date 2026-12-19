@@ -1,4 +1,4 @@
---[[ by mokek | PROJECT DELTA | v1 ]]
+--[[ by mokek | PROJECT DELTA | v28.0 ]]
 local Players      = game:GetService("Players")
 local RunService   = game:GetService("RunService")
 local UIS          = game:GetService("UserInputService")
@@ -12,35 +12,43 @@ local unlocked     = false
 local Lang         = "RU"
 
 local Config = {
+    -- AIM
     Aimbot = false, LockAim = true, ShowFOV = true, ShowAimBtn = true,
     FOV = 250, Smoothness = 0.5, TargetPart = "Head",
-    AimbotRange = 300, WallCheck = false,
+    AimbotRange = 300, WallCheck = false, TeamCheck = false,
 
-    ESP = false, ESPRange = 250,
+    -- ESP
+    ESP = false, ShowBox = true, ShowName = true, ShowDist = true,
+    ShowHealth = true, ShowSkeleton = false, ShowArrows = false,
+    ESPRange = 300,
 
-    LootESP = false,
-    LootContainers = true,
-    LootItems = true,
-    LootKeys = true,
-    LootExtraction = true,
+    -- LOOT
+    LootESP = false, LootContainers = true, LootItems = true, LootKeys = true,
     LootRange = 300,
 
+    -- WEAPON
+    NoRecoil = false, NoSpread = false,
+
+    -- OPT
     NoGrass = false, NoLeaves = false, NoEffects = false,
     NoParticles = false, NoShadows = false,
 
+    -- MENU
     MenuSize = 1.0, MenuTransparency = 0,
 }
 
 local T = {
     RU = {
         keyTitle="BY MOKEK", keySub="Введите ключ", keyPh="Ключ...", enter="ВОЙТИ", wrong="Неверный ключ!",
-        aimTab="АИМ", espTab="ЕСП", lootTab="ЛУТ", optTab="ОПТ", setTab="НАСТР",
-        aimbot="Аимбот", lockAim="Жёсткий лок", wallCheck="Сквозь стены",
-        showFOV="FOV круг", showAimBtn="Кнопка Аима", fov="FOV", smooth="Плавность",
-        target="Часть тела", aimbotRange="Дальность аима",
-        playerESP="ЕСП игроков", espRange="Дальность ЕСП",
-        lootESP="ЕСП лута", lootContainers="Контейнеры", lootItems="Предметы",
-        lootKeys="Ключи / Карты", lootExtraction="Эвакуация", lootRange="Дальность лута",
+        aimTab="АИМ", espTab="ЕСП", lootTab="ЛУТ", wpnTab="ОРУЖИЕ", optTab="ОПТ", setTab="НАСТР",
+        aimbot="Аимбот", lockAim="Жёсткий лок", wallCheck="Сквозь стены", teamCheck="Проверка команды",
+        showFOV="FOV круг", showAimBtn="Кнопка Аима", fov="FOV", smooth="Плавность", target="Часть тела",
+        aimbotRange="Дальность аима",
+        playerESP="ЕСП игроков", showBox="Рамка", showName="Имя", showDist="Дистанция",
+        showHealth="Здоровье", showSkeleton="Скелет", showArrows="Стрелки", espRange="Дальность ЕСП",
+        lootESP="ЕСП лута", lootContainers="Контейнеры", lootItems="Предметы", lootKeys="Ключи",
+        lootRange="Дальность лута",
+        noRecoil="Нет отдачи", noSpread="Нет разброса",
         noGrass="Убрать траву", noLeaves="Листья / кусты", noEffects="Эффекты",
         noParticles="Частицы", noShadows="Тени",
         menuSize="Размер меню", menuTransp="Прозрачность", language="Язык",
@@ -48,13 +56,15 @@ local T = {
     },
     EN = {
         keyTitle="BY MOKEK", keySub="Enter key", keyPh="Key...", enter="ENTER", wrong="Wrong key!",
-        aimTab="AIM", espTab="ESP", lootTab="LOOT", optTab="OPT", setTab="SETTINGS",
-        aimbot="Aimbot", lockAim="Hard Lock", wallCheck="Through Walls",
-        showFOV="FOV Circle", showAimBtn="Aim Button", fov="FOV", smooth="Smoothness",
-        target="Target Part", aimbotRange="Aimbot Range",
-        playerESP="Player ESP", espRange="ESP Range",
-        lootESP="Loot ESP", lootContainers="Containers", lootItems="Items",
-        lootKeys="Keys / Keycards", lootExtraction="Extraction", lootRange="Loot Range",
+        aimTab="AIM", espTab="ESP", lootTab="LOOT", wpnTab="WEAPON", optTab="OPT", setTab="SETTINGS",
+        aimbot="Aimbot", lockAim="Hard Lock", wallCheck="Through Walls", teamCheck="Team Check",
+        showFOV="FOV Circle", showAimBtn="Aim Button", fov="FOV", smooth="Smoothness", target="Target Part",
+        aimbotRange="Aimbot Range",
+        playerESP="Player ESP", showBox="Box", showName="Name", showDist="Distance",
+        showHealth="Health", showSkeleton="Skeleton", showArrows="Arrows", espRange="ESP Range",
+        lootESP="Loot ESP", lootContainers="Containers", lootItems="Items", lootKeys="Keys",
+        lootRange="Loot Range",
+        noRecoil="No Recoil", noSpread="No Spread",
         noGrass="No Grass", noLeaves="Leaves / Bushes", noEffects="Effects",
         noParticles="Particles", noShadows="Shadows",
         menuSize="Menu Size", menuTransp="Transparency", language="Language",
@@ -67,7 +77,7 @@ local hasDrawing = pcall(function() local t=Drawing.new("Circle"); t:Remove(); r
 local function safeRemove(o) if o then pcall(function() o:Remove() end) end end
 
 local GUI = Instance.new("ScreenGui")
-GUI.Name = "MokekPD"
+GUI.Name = "MokekPD28"
 GUI.ResetOnSpawn = false
 GUI.IgnoreGuiInset = true
 GUI.DisplayOrder = 999999
@@ -271,7 +281,7 @@ bindDrag(AimQuickBtn, true, function()
     updateQuickAimBtn()
 end)
 
--- ================= TARGETS =================
+-- ================= TARGETS (кэш) =================
 local cachedTargets = {}
 local lastTargetScan = 0
 
@@ -280,12 +290,14 @@ local function collectTargets()
     local camPos = Camera.CFrame.Position
     for _, p in ipairs(Players:GetPlayers()) do
         if p ~= LP then
-            local char = p.Character
-            if char then
-                local hum = char:FindFirstChildOfClass("Humanoid")
-                local root = char:FindFirstChild("HumanoidRootPart")
-                if hum and hum.Health > 0 and root and (root.Position - camPos).Magnitude <= 300 then
-                    list[#list+1] = {character=char, humanoid=hum, root=root, head=char:FindFirstChild("Head"), name=p.Name}
+            if not (Config.TeamCheck and LP.Team and p.Team == LP.Team) then
+                local char = p.Character
+                if char then
+                    local hum = char:FindFirstChildOfClass("Humanoid")
+                    local root = char:FindFirstChild("HumanoidRootPart")
+                    if hum and hum.Health > 0 and root and (root.Position - camPos).Magnitude <= 500 then
+                        list[#list+1] = {character=char, humanoid=hum, root=root, head=char:FindFirstChild("Head"), name=p.Name}
+                    end
                 end
             end
         end
@@ -295,7 +307,7 @@ end
 
 local function getTargets()
     local now = os.clock()
-    if now - lastTargetScan >= 1 then
+    if now - lastTargetScan >= 0.5 then
         cachedTargets = collectTargets()
         lastTargetScan = now
     end
@@ -314,19 +326,23 @@ local function isVisible(char, part)
     return workspace:Raycast(Camera.CFrame.Position, part.Position - Camera.CFrame.Position, rayParams) == nil
 end
 
+local cachedAimTarget = nil
+
 local function getAimTarget()
     local center = Camera.ViewportSize / 2
     local best, bestDelta = nil, math.huge
     for _, t in ipairs(getTargets()) do
         local part = t.character:FindFirstChild(Config.TargetPart) or t.head or t.root
         if part then
-            local pos, onScreen = Camera:WorldToViewportPoint(part.Position)
-            if onScreen then
-                local delta = (Vector2.new(pos.X, pos.Y) - center).Magnitude
-                if delta <= Config.FOV and delta < bestDelta then
-                    if isVisible(t.character, part) then
-                        bestDelta = delta
-                        best = {part=part, target=t}
+            if (part.Position - Camera.CFrame.Position).Magnitude <= Config.AimbotRange then
+                local pos, onScreen = Camera:WorldToViewportPoint(part.Position)
+                if onScreen then
+                    local delta = (Vector2.new(pos.X, pos.Y) - center).Magnitude
+                    if delta <= Config.FOV and delta < bestDelta then
+                        if isVisible(t.character, part) then
+                            bestDelta = delta
+                            best = {part=part, target=t}
+                        end
                     end
                 end
             end
@@ -335,7 +351,7 @@ local function getAimTarget()
     return best
 end
 
--- ================= ESP PLAYERS =================
+-- ================= ESP =================
 local fovCircle = nil
 if hasDrawing then
     fovCircle = Drawing.new("Circle")
@@ -348,19 +364,48 @@ if hasDrawing then
 end
 
 local espData = {}
+local arrowData = {}
+
 local function clearESPFor(char)
     local d = espData[char]
     if d then
-        safeRemove(d.box)
-        safeRemove(d.name)
-        safeRemove(d.dist)
+        for _, o in pairs(d) do safeRemove(o) end
         espData[char] = nil
     end
 end
 
+local SKEL_R15 = {
+    {"Head","UpperTorso"},{"UpperTorso","LowerTorso"},{"LowerTorso","HumanoidRootPart"},
+    {"UpperTorso","LeftUpperArm"},{"LeftUpperArm","LeftLowerArm"},{"LeftLowerArm","LeftHand"},
+    {"UpperTorso","RightUpperArm"},{"RightUpperArm","RightLowerArm"},{"RightLowerArm","RightHand"},
+    {"LowerTorso","LeftUpperLeg"},{"LeftUpperLeg","LeftLowerLeg"},{"LeftLowerLeg","LeftFoot"},
+    {"LowerTorso","RightUpperLeg"},{"RightUpperLeg","RightLowerLeg"},{"RightLowerLeg","RightFoot"},
+}
+local SKEL_R6 = {
+    {"Head","Torso"},{"Torso","HumanoidRootPart"},
+    {"Torso","Left Arm"},{"Torso","Right Arm"},
+    {"Torso","Left Leg"},{"Torso","Right Leg"},
+}
+
+local function createSkel(char)
+    local lines = {}
+    local skel = char:FindFirstChild("UpperTorso") and SKEL_R15 or SKEL_R6
+    for i = 1, #skel do
+        local l = Drawing.new("Line")
+        l.Thickness = 1.5
+        l.Color = Color3.fromRGB(255,50,70)
+        l.Transparency = 1
+        l.Visible = false
+        table.insert(lines, {line=l, parts=skel[i]})
+    end
+    return lines
+end
+
 local function updateESP()
     if not (Config.ESP and hasDrawing) then
-        if next(espData) then for char in pairs(espData) do clearESPFor(char) end end
+        if next(espData) then
+            for char in pairs(espData) do clearESPFor(char) end
+        end
         return
     end
     local seen = {}
@@ -369,49 +414,67 @@ local function updateESP()
         local char = t.character
         seen[char] = true
         if t.head and t.root then
-            if (t.root.Position - camPos).Magnitude <= Config.ESPRange then
-                local top, o1 = Camera:WorldToViewportPoint(t.head.Position + Vector3.new(0,0.5,0))
-                local bot, o2 = Camera:WorldToViewportPoint(t.root.Position - Vector3.new(0,3,0))
-                if o1 and o2 then
-                    local h = math.abs(bot.Y - top.Y)
-                    local w = h * 0.55
-                    local x = top.X - w/2
-                    local y = top.Y
-                    local d = espData[char]
-                    if not d then
-                        d = {
-                            box = Drawing.new("Square"),
-                            name = Drawing.new("Text"),
-                            dist = Drawing.new("Text"),
-                        }
-                        d.box.Thickness = 1.5
-                        d.box.Color = Color3.fromRGB(220,25,45)
-                        d.box.Filled = false
-                        d.name.Size = 12
-                        d.name.Center = true
-                        d.name.Outline = true
-                        d.name.Color = Color3.new(1,1,1)
-                        d.dist.Size = 10
-                        d.dist.Center = true
-                        d.dist.Outline = true
-                        d.dist.Color = Color3.fromRGB(220,220,220)
-                        espData[char] = d
-                    end
-                    d.box.Visible = true
-                    d.box.Size = Vector2.new(w, h)
-                    d.box.Position = Vector2.new(x, y)
-                    d.name.Visible = true
-                    d.name.Text = t.name
-                    d.name.Position = Vector2.new(top.X, y - 15)
-                    d.dist.Visible = true
-                    d.dist.Text = string.format("[%d]", math.floor((t.root.Position - camPos).Magnitude))
-                    d.dist.Position = Vector2.new(top.X, y + h + 2)
-                else
-                    if espData[char] then
-                        local d = espData[char]
-                        d.box.Visible = false
-                        d.name.Visible = false
-                        d.dist.Visible = false
+            local top, o1 = Camera:WorldToViewportPoint(t.head.Position + Vector3.new(0,0.5,0))
+            local bot, o2 = Camera:WorldToViewportPoint(t.root.Position - Vector3.new(0,3,0))
+            if o1 and o2 then
+                local h = math.abs(bot.Y - top.Y)
+                local w = h * 0.55
+                local x = top.X - w/2
+                local y = top.Y
+                local d = espData[char]
+                if not d then
+                    d = {
+                        box=Drawing.new("Square"), name=Drawing.new("Text"),
+                        dist=Drawing.new("Text"), hpBg=Drawing.new("Square"),
+                        hpFill=Drawing.new("Square"), skeleton=createSkel(char),
+                    }
+                    d.box.Thickness = 1.5
+                    d.box.Color = Color3.fromRGB(220,25,45)
+                    d.box.Filled = false
+                    d.name.Size = 12
+                    d.name.Center = true
+                    d.name.Outline = true
+                    d.name.Color = Color3.new(1,1,1)
+                    d.dist.Size = 10
+                    d.dist.Center = true
+                    d.dist.Outline = true
+                    d.dist.Color = Color3.fromRGB(220,220,220)
+                    d.hpBg.Color = Color3.fromRGB(20,20,20)
+                    d.hpBg.Filled = true
+                    d.hpFill.Filled = true
+                    espData[char] = d
+                end
+                d.box.Visible = Config.ShowBox
+                if Config.ShowBox then d.box.Size = Vector2.new(w,h); d.box.Position = Vector2.new(x,y) end
+                d.name.Visible = Config.ShowName
+                if Config.ShowName then d.name.Text = t.name; d.name.Position = Vector2.new(top.X, y-15) end
+                d.dist.Visible = Config.ShowDist
+                if Config.ShowDist then
+                    local dist = (t.root.Position - camPos).Magnitude
+                    d.dist.Text = string.format("[%d]", math.floor(dist))
+                    d.dist.Position = Vector2.new(top.X, y+h+2)
+                end
+                d.hpBg.Visible = Config.ShowHealth
+                d.hpFill.Visible = Config.ShowHealth
+                if Config.ShowHealth then
+                    local hp = math.clamp(t.humanoid.Health/t.humanoid.MaxHealth, 0, 1)
+                    d.hpBg.Size = Vector2.new(3,h); d.hpBg.Position = Vector2.new(x-5,y)
+                    d.hpFill.Size = Vector2.new(3,h*hp); d.hpFill.Position = Vector2.new(x-5,y+h*(1-hp))
+                    d.hpFill.Color = Color3.fromRGB(math.floor(255*(1-hp)), math.floor(255*hp), 60)
+                end
+                if d.skeleton then
+                    for _, sk in ipairs(d.skeleton) do
+                        local p1 = char:FindFirstChild(sk.parts[1])
+                        local p2 = char:FindFirstChild(sk.parts[2])
+                        if Config.ShowSkeleton and p1 and p2 then
+                            local s1, so1 = Camera:WorldToViewportPoint(p1.Position)
+                            local s2, so2 = Camera:WorldToViewportPoint(p2.Position)
+                            if so1 and so2 then
+                                sk.line.Visible = true
+                                sk.line.From = Vector2.new(s1.X, s1.Y)
+                                sk.line.To = Vector2.new(s2.X, s2.Y)
+                            else sk.line.Visible = false end
+                        else sk.line.Visible = false end
                     end
                 end
             else
@@ -419,21 +482,74 @@ local function updateESP()
             end
         end
     end
+    local toRemove = {}
     for char in pairs(espData) do
-        if not seen[char] then clearESPFor(char) end
+        if not seen[char] then table.insert(toRemove, char) end
+    end
+    for _, char in ipairs(toRemove) do clearESPFor(char) end
+end
+
+local function updateArrows()
+    if not (Config.ESP and Config.ShowArrows and hasDrawing) then
+        if next(arrowData) then
+            for char, a in pairs(arrowData) do safeRemove(a.tri) end
+            arrowData = {}
+        end
+        return
+    end
+    local vs = Camera.ViewportSize
+    local center = vs/2
+    local alive = {}
+    for _, t in ipairs(getTargets()) do
+        local char = t.character
+        local root = t.root
+        if root then
+            alive[char] = true
+            local pos, onScreen = Camera:WorldToViewportPoint(root.Position)
+            local a = arrowData[char]
+            if not a then
+                a = {tri=Drawing.new("Triangle")}
+                a.tri.Filled = true
+                a.tri.Color = Color3.fromRGB(255,45,65)
+                arrowData[char] = a
+            end
+            if not onScreen then
+                local dir = Vector2.new(pos.X, pos.Y) - center
+                if dir.Magnitude > 0 then dir = dir.Unit else dir = Vector2.new(1,0) end
+                local margin = 40
+                local maxX = vs.X/2 - margin
+                local maxY = vs.Y/2 - margin
+                local scX = maxX / math.max(math.abs(dir.X), 0.001)
+                local scY = maxY / math.max(math.abs(dir.Y), 0.001)
+                local sc = math.min(scX, scY)
+                local ap = center + dir*sc
+                local perp = Vector2.new(-dir.Y, dir.X)
+                a.tri.Visible = true
+                a.tri.PointA = ap + dir*14
+                a.tri.PointB = ap - dir*2 + perp*9
+                a.tri.PointC = ap - dir*2 - perp*9
+            else a.tri.Visible = false end
+        end
+    end
+    local toRemove = {}
+    for char in pairs(arrowData) do
+        if not alive[char] then table.insert(toRemove, char) end
+    end
+    for _, char in ipairs(toRemove) do
+        safeRemove(arrowData[char].tri)
+        arrowData[char] = nil
     end
 end
 
 -- ================= LOOT ESP =================
 local lootData = {}
-local lootTargets = {containers={}, items={}, keys={}, extraction={}}
+local lootTargets = {containers={}, items={}, keys={}}
+local lastLootScan = 0
 
 local function clearLootFor(obj)
     local d = lootData[obj]
     if d then
-        safeRemove(d.box)
-        safeRemove(d.name)
-        safeRemove(d.dist)
+        for _, o in pairs(d) do safeRemove(o) end
         lootData[obj] = nil
     end
 end
@@ -456,16 +572,10 @@ local function isKey(name)
     return n:find("key") or n:find("keycard")
 end
 
-local function isExtraction(name)
-    local n = name:lower()
-    return n:find("extract") or n:find("extraction") or n:find("escape")
-        or n:find("exit") or n:find("evac")
-end
-
 local function scanLoot()
     if not Config.LootESP then return end
     task.spawn(function()
-        local containers, items, keys, extraction = {}, {}, {}, {}
+        local containers, items, keys = {}, {}, {}
         local camPos = Camera.CFrame.Position
         local maxD = Config.LootRange
         local count = 0
@@ -486,14 +596,12 @@ local function scanLoot()
                     if Config.LootContainers and isContainer(name) then table.insert(containers, obj) end
                     if Config.LootItems and isItem(name) then table.insert(items, obj) end
                     if Config.LootKeys and isKey(name) then table.insert(keys, obj) end
-                    if Config.LootExtraction and isExtraction(name) then table.insert(extraction, obj) end
                 end
             end
         end
         lootTargets.containers = containers
         lootTargets.items = items
         lootTargets.keys = keys
-        lootTargets.extraction = extraction
     end)
 end
 
@@ -506,7 +614,6 @@ local function updateLootESP()
     end
     local alive = {}
     local camPos = Camera.CFrame.Position
-
     local function process(list, color, labelText)
         for _, obj in ipairs(list) do
             if obj and obj.Parent then
@@ -523,11 +630,7 @@ local function updateLootESP()
                 if onScreen then
                     local d = lootData[obj]
                     if not d then
-                        d = {
-                            box = Drawing.new("Square"),
-                            name = Drawing.new("Text"),
-                            dist = Drawing.new("Text"),
-                        }
+                        d = {box=Drawing.new("Square"), name=Drawing.new("Text")}
                         d.box.Thickness = 1.5
                         d.box.Color = color
                         d.box.Filled = false
@@ -535,10 +638,6 @@ local function updateLootESP()
                         d.name.Center = true
                         d.name.Outline = true
                         d.name.Color = color
-                        d.dist.Size = 10
-                        d.dist.Center = true
-                        d.dist.Outline = true
-                        d.dist.Color = Color3.fromRGB(220,220,220)
                         lootData[obj] = d
                     end
                     local sz = 16
@@ -548,26 +647,69 @@ local function updateLootESP()
                     d.name.Visible = true
                     d.name.Text = labelText
                     d.name.Position = Vector2.new(screenPos.X, screenPos.Y - sz/2 - 15)
-                    local dist = (pos - camPos).Magnitude
-                    d.dist.Visible = true
-                    d.dist.Text = string.format("[%d]", math.floor(dist))
-                    d.dist.Position = Vector2.new(screenPos.X, screenPos.Y + sz/2 + 2)
                 else
                     local d = lootData[obj]
-                    if d then d.box.Visible=false; d.name.Visible=false; d.dist.Visible=false end
+                    if d then d.box.Visible=false; d.name.Visible=false end
                 end
             end
         end
     end
-
     process(lootTargets.containers, Color3.fromRGB(255,215,0), "CONTAINER")
     process(lootTargets.items, Color3.fromRGB(255,165,0), "ITEM")
     process(lootTargets.keys, Color3.fromRGB(200,100,255), "KEY")
-    process(lootTargets.extraction, Color3.fromRGB(0,255,0), "EXIT")
-
+    local toRemove = {}
     for obj in pairs(lootData) do
-        if not alive[obj] then clearLootFor(obj) end
+        if not alive[obj] then table.insert(toRemove, obj) end
     end
+    for _, obj in ipairs(toRemove) do clearLootFor(obj) end
+end
+
+-- ================= HOOKS (NoRecoil / NoSpread) =================
+local hooksInstalled = false
+local lastShotTime = 0
+
+UIS.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+    or input.UserInputType == Enum.UserInputType.Touch then
+        lastShotTime = os.clock()
+    end
+end)
+
+local function installHooks()
+    if hooksInstalled or not hookmetamethod then return end
+    hooksInstalled = true
+
+    pcall(function()
+        local preShotCF = Camera.CFrame
+        local oldNewIndex = hookmetamethod(game, "__newindex", function(self, key, value)
+            if not unlocked then return oldNewIndex(self, key, value) end
+            if Config.NoRecoil and self == Camera and key == "CFrame" and typeof(value) == "CFrame" then
+                if (os.clock() - lastShotTime) < 0.15 then
+                    return oldNewIndex(self, key, CFrame.new(value.Position) * preShotCF.Rotation)
+                end
+                preShotCF = value
+            end
+            return oldNewIndex(self, key, value)
+        end)
+    end)
+
+    pcall(function()
+        local oldNamecall = hookmetamethod(game, "__namecall", function(self, ...)
+            if not unlocked then return oldNamecall(self, ...) end
+            if not Config.NoSpread then return oldNamecall(self, ...) end
+            local method = getnamecallmethod and getnamecallmethod() or nil
+            if method == "Raycast" and self == workspace then
+                local origin, direction, params = ...
+                if cachedAimTarget and cachedAimTarget.part then
+                    local newDir = cachedAimTarget.part.Position - origin
+                    if newDir.Magnitude > 0.1 then
+                        return oldNamecall(self, origin, newDir.Unit * direction.Magnitude, params)
+                    end
+                end
+            end
+            return oldNamecall(self, ...)
+        end)
+    end)
 end
 
 -- ================= OPTIMIZATION =================
@@ -701,7 +843,7 @@ local function applyLeaves(on)
 end
 
 -- ================= MAIN MENU =================
-local MENU_W, MENU_H, MENU_H_COLLAPSED = 450, 360, 54
+local MENU_W, MENU_H, MENU_H_COLLAPSED = 460, 360, 54
 local Main, MenuBody, collapsed, uiscale, activeSlider = nil, nil, false, nil, nil
 
 local function buildMenu()
@@ -737,7 +879,7 @@ local function buildMenu()
     hLine.Parent = Header
 
     label(Header, "BY MOKEK", UDim2.fromOffset(14,6), UDim2.new(1,-90,0,22), Enum.Font.GothamBold, Color3.new(1,1,1), Enum.TextXAlignment.Left, 17)
-    label(Header, "PROJECT DELTA v27.0", UDim2.fromOffset(14,28), UDim2.new(1,-90,0,14), Enum.Font.Gotham, Color3.fromRGB(220,45,65), Enum.TextXAlignment.Left, 10)
+    label(Header, "PROJECT DELTA v28.0", UDim2.fromOffset(14,28), UDim2.new(1,-90,0,14), Enum.Font.Gotham, Color3.fromRGB(220,45,65), Enum.TextXAlignment.Left, 10)
 
     local collapseBtn = Instance.new("TextButton")
     collapseBtn.Size = UDim2.fromOffset(26,26)
@@ -809,6 +951,7 @@ local function buildMenu()
     pages.AIM = makePage()
     pages.ESP = makePage()
     pages.LOOT = makePage()
+    pages.WPN = makePage()
     pages.OPT = makePage()
     pages.SET = makePage()
 
@@ -821,15 +964,15 @@ local function buildMenu()
 
     for _, tab in ipairs({
         {id="AIM", txt=L("aimTab")}, {id="ESP", txt=L("espTab")}, {id="LOOT", txt=L("lootTab")},
-        {id="OPT", txt=L("optTab")}, {id="SET", txt=L("setTab")},
+        {id="WPN", txt=L("wpnTab")}, {id="OPT", txt=L("optTab")}, {id="SET", txt=L("setTab")},
     }) do
         local b = Instance.new("TextButton")
-        b.Size = UDim2.new(1/5,-3,1,-6)
+        b.Size = UDim2.new(1/6,-3,1,-6)
         b.BackgroundColor3 = Color3.fromRGB(26,26,32)
         b.Text = tab.txt
         b.TextColor3 = Color3.new(1,1,1)
         b.Font = Enum.Font.GothamBold
-        b.TextSize = 11
+        b.TextSize = 10
         b.Parent = TabBar
         corner(b, 6)
         tabs[tab.id] = b
@@ -942,6 +1085,7 @@ local function buildMenu()
     addToggle(pages.AIM, L("showAimBtn"), "ShowAimBtn")
     addToggle(pages.AIM, L("lockAim"), "LockAim")
     addToggle(pages.AIM, L("wallCheck"), "WallCheck")
+    addToggle(pages.AIM, L("teamCheck"), "TeamCheck")
     addToggle(pages.AIM, L("showFOV"), "ShowFOV")
     addSlider(pages.AIM, L("fov"), "FOV", 30, 400, 5)
     addSlider(pages.AIM, L("smooth"), "Smoothness", 0.05, 0.6, 0.01, function(v) return string.format("%.2f",v) end)
@@ -958,6 +1102,12 @@ local function buildMenu()
 
     -- ESP
     addToggle(pages.ESP, L("playerESP"), "ESP")
+    addToggle(pages.ESP, L("showBox"), "ShowBox")
+    addToggle(pages.ESP, L("showName"), "ShowName")
+    addToggle(pages.ESP, L("showDist"), "ShowDist")
+    addToggle(pages.ESP, L("showHealth"), "ShowHealth")
+    addToggle(pages.ESP, L("showSkeleton"), "ShowSkeleton")
+    addToggle(pages.ESP, L("showArrows"), "ShowArrows")
     addSlider(pages.ESP, L("espRange"), "ESPRange", 50, 500, 25)
 
     -- LOOT
@@ -965,8 +1115,11 @@ local function buildMenu()
     addToggle(pages.LOOT, L("lootContainers"), "LootContainers")
     addToggle(pages.LOOT, L("lootItems"), "LootItems")
     addToggle(pages.LOOT, L("lootKeys"), "LootKeys")
-    addToggle(pages.LOOT, L("lootExtraction"), "LootExtraction")
     addSlider(pages.LOOT, L("lootRange"), "LootRange", 50, 500, 25)
+
+    -- WEAPON (хуки - по умолчанию выкл, могут лагать)
+    addToggle(pages.WPN, L("noRecoil"), "NoRecoil", function(on) if on then installHooks() end end)
+    addToggle(pages.WPN, L("noSpread"), "NoSpread", function(on) if on then installHooks() end end)
 
     -- OPT
     addToggle(pages.OPT, L("noGrass"), "NoGrass", applyGrass)
@@ -1024,7 +1177,6 @@ local function tryUnlock()
         MenuBtn.Visible = true
         AimQuickBtn.Visible = Config.ShowAimBtn
         updateQuickAimBtn()
-        scanLoot()
     else
         keyBox.Text = ""
         keyHint.Text = L("wrong")
@@ -1035,40 +1187,34 @@ keyBtn.Activated:Connect(tryUnlock)
 keyBox.FocusLost:Connect(function(enter) if enter then tryUnlock() end end)
 
 -- ================= MAIN LOOP =================
-local lastTarget = nil
 local frame = 0
-local lastLootScan = 0
 
 RunService.RenderStepped:Connect(function()
     if not unlocked then return end
     frame = frame + 1
 
-    -- Aimbot
-    if Config.Aimbot then
-        if frame % 4 == 0 then
-            local keep = false
-            if lastTarget and lastTarget.part and lastTarget.part.Parent and lastTarget.target.humanoid.Health > 0 then
-                local dist = (lastTarget.part.Position - Camera.CFrame.Position).Magnitude
-                if dist <= Config.AimbotRange and isVisible(lastTarget.target.character, lastTarget.part) then
-                    local pos, onScreen = Camera:WorldToViewportPoint(lastTarget.part.Position)
-                    if onScreen then
-                        local delta = (Vector2.new(pos.X, pos.Y) - Camera.ViewportSize/2).Magnitude
-                        if delta <= Config.FOV then keep = true end
-                    end
-                end
-            end
-            if not keep then lastTarget = getAimTarget() end
+    -- ESP / стрелки / лут раз в 4 кадра (~15 Hz)
+    if frame % 4 == 0 then
+        if Config.ESP then updateESP(); updateArrows()
+        else
+            if next(espData) then for char in pairs(espData) do clearESPFor(char) end end
+            if next(arrowData) then for char, a in pairs(arrowData) do safeRemove(a.tri) end; arrowData = {} end
         end
-        if lastTarget and lastTarget.part and lastTarget.part.Parent then
-            local goal = CFrame.new(Camera.CFrame.Position, lastTarget.part.Position)
-            if Config.LockAim then
-                Camera.CFrame = goal
-            else
-                Camera.CFrame = Camera.CFrame:Lerp(goal, math.clamp(Config.Smoothness, 0.01, 1))
-            end
+        updateLootESP()
+    end
+
+    -- Пересчёт цели раз в 3 кадра (~20 Hz)
+    if frame % 3 == 0 then
+        cachedAimTarget = getAimTarget()
+    end
+
+    if Config.Aimbot and cachedAimTarget and cachedAimTarget.part then
+        local goal = CFrame.new(Camera.CFrame.Position, cachedAimTarget.part.Position)
+        if Config.LockAim then
+            Camera.CFrame = goal
+        else
+            Camera.CFrame = Camera.CFrame:Lerp(goal, math.clamp(Config.Smoothness, 0.01, 1))
         end
-    else
-        lastTarget = nil
     end
 
     if fovCircle then
@@ -1079,28 +1225,11 @@ RunService.RenderStepped:Connect(function()
         end
     end
 
-    -- ESP Players
-    if frame % 6 == 0 then
-        if Config.ESP then updateESP()
-        else
-            if next(espData) then for char in pairs(espData) do clearESPFor(char) end end
-        end
-    end
-
-    -- Loot ESP
-    if frame % 3 == 0 then
-        if Config.LootESP then
-            updateLootESP()
-        else
-            if next(lootData) then for obj in pairs(lootData) do clearLootFor(obj) end end
-        end
-    end
-
-    -- Loot scan (раз в 1.5 сек)
+    -- Loot scan раз в 1.5 сек
     if Config.LootESP and os.clock() - lastLootScan > 1.5 then
         lastLootScan = os.clock()
         scanLoot()
     end
 end)
 
-print("[by mokek] PROJECT DELTA v27.0 LOOT EDITION loaded")
+print("[by mokek] PROJECT DELTA v28.0 loaded")
